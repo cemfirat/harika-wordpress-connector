@@ -38,6 +38,9 @@ final class Harika_Content_Admin {
         register_rest_route(self::REST_NAMESPACE, '/taxonomies/(?P<taxonomy>[A-Za-z0-9_-]+)/terms', $read + [
             'callback' => [self::class, 'terms'],
         ]);
+        register_rest_route(self::REST_NAMESPACE, '/taxonomies/(?P<taxonomy>[A-Za-z0-9_-]+)/terms/(?P<term_id>\d+)', $read + [
+            'callback' => [self::class, 'term'],
+        ]);
         register_rest_route(self::REST_NAMESPACE, '/taxonomies/(?P<taxonomy>[A-Za-z0-9_-]+)/terms', $write + [
             'callback' => [self::class, 'create_term'],
         ]);
@@ -150,6 +153,22 @@ final class Harika_Content_Admin {
                 'total' => is_wp_error($count) ? count($items) : (int) $count,
             ],
         ]);
+    }
+
+    public static function term($request) {
+        $taxonomy = self::public_taxonomy((string) $request['taxonomy']);
+        if (is_wp_error($taxonomy)) {
+            return $taxonomy;
+        }
+        $term_id = (int) $request['term_id'];
+        if ($term_id < 1) {
+            return self::error('ccf_term_invalid', 'A positive term ID is required.', 400);
+        }
+        $term = get_term($term_id, $taxonomy->name);
+        if (is_wp_error($term) || !$term) {
+            return self::error('ccf_term_not_found', 'The requested taxonomy term was not found.', 404);
+        }
+        return self::response(['term' => self::term_snapshot($term)]);
     }
 
     public static function create_term($request) {
@@ -458,6 +477,8 @@ final class Harika_Content_Admin {
     }
 
     private static function term_snapshot($term): array {
+        $link = get_term_link($term);
+        $permalink = is_wp_error($link) ? '' : (string) $link;
         return [
             'id' => (int) $term->term_id,
             'taxonomy' => (string) $term->taxonomy,
@@ -465,6 +486,8 @@ final class Harika_Content_Admin {
             'slug' => (string) $term->slug,
             'parent' => isset($term->parent) ? (int) $term->parent : 0,
             'count' => isset($term->count) ? (int) $term->count : 0,
+            // Empty when WordPress cannot resolve a public archive URL; callers must not invent one.
+            'permalink' => $permalink,
         ];
     }
 
