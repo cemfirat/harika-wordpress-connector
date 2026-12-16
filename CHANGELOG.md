@@ -4,6 +4,8 @@ All notable changes to the Harika Connector are documented here.
 
 ## Unreleased
 
+## 1.4.2 - 2026-12-16
+
 - Include the public term archive `permalink` from `get_term_link` in taxonomy term snapshots (empty when WordPress cannot resolve a link).
 - Add a signed read-only GET for one public taxonomy term by ID (Harika #124 category document measurement).
 
