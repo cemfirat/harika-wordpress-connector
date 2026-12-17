@@ -34,6 +34,11 @@ $GLOBALS['wpdb'] = new class {
     public $options = 'wp_options';
     public function prepare($sql, ...$args) { return $args; }
     public function query($args) {
+        if (count($args) === 3) {
+            [$value,$key,$previous]=$args;
+            if (($GLOBALS['pairing_options'][$key] ?? null) !== $previous) return 0;
+            $GLOBALS['pairing_options'][$key]=$value; return 1;
+        }
         [$key,$value]=$args;
         if (($GLOBALS['pairing_options'][$key] ?? null) !== $value) return 0;
         unset($GLOBALS['pairing_options'][$key]); return 1;
@@ -45,14 +50,23 @@ function remove_filter(...$args): void {}
 function register_activation_hook($file,$callback): void { $GLOBALS['pairing_hooks']['activation'][]=$callback; }
 function register_rest_route($namespace,$route,$args,...$rest): void { $GLOBALS['pairing_routes'][$namespace.$route]=$args; }
 function is_wp_error($v): bool { return $v instanceof WP_Error; }
-function current_user_can($cap): bool { return user_can(get_current_user_id(),$cap); }
-function user_can($user,$cap): bool { return $cap==='manage_options' && !empty($GLOBALS['pairing_admins'][$user]); }
+function current_user_can($cap,...$args): bool { return user_can(get_current_user_id(),$cap,...$args); }
+function user_can($user,$cap,...$args): bool {
+    if (isset($GLOBALS['assistant_capabilities'])) {
+        if ($cap === 'edit_post') {
+            $post = $GLOBALS['assistant_posts'][(int) ($args[0] ?? 0)] ?? null;
+            return $post && (int) $post->post_author === (int) $user && !empty($GLOBALS['assistant_capabilities'][$user]['edit_posts']);
+        }
+        return !empty($GLOBALS['assistant_capabilities'][$user][$cap]);
+    }
+    return $cap==='manage_options' && !empty($GLOBALS['pairing_admins'][$user]);
+}
 function get_current_user_id(): int { return $GLOBALS['pairing_user']; }
 function home_url($path=''): string { return $GLOBALS['pairing_origin'].$path; }
 function admin_url($path=''): string { return $GLOBALS['pairing_origin'].'/wp-admin/'.$path; }
 function wp_parse_url($value,$component=-1) { return parse_url($value,$component); }
 function wp_salt($scheme): string { return 'isolated-pairing-salt-'.$scheme; }
-function wp_json_encode($value): string { return json_encode($value,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR); }
+function wp_json_encode($value,$flags=0): string { return json_encode($value,$flags|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR); }
 function sanitize_key($value): string { return strtolower(preg_replace('/[^a-zA-Z0-9_\-]/','',(string)$value)); }
 function sanitize_text_field($value): string { return trim(strip_tags((string)$value)); }
 function esc_url_raw($value): string { return (string)$value; }

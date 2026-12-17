@@ -21,6 +21,7 @@ cp "$ROOT_DIR/wordpress/harika-connector-runtime.inc" "$PLUGIN_DIR/"
 cp "$ROOT_DIR/wordpress/readme.txt" "$PLUGIN_DIR/"
 cp "$ROOT_DIR/wordpress/README.md" "$PLUGIN_DIR/README.md"
 cp "$ROOT_DIR/wordpress/assets/harika-tracking.js" "$ROOT_DIR/wordpress/assets/harika-pairing.js" "$PLUGIN_DIR/assets/"
+cp "$ROOT_DIR/wordpress/assets/harika-admin-assistant.js" "$ROOT_DIR/wordpress/assets/harika-admin-assistant.css" "$PLUGIN_DIR/assets/"
 cp "$ROOT_DIR/wordpress/includes/"*.php "$PLUGIN_DIR/includes/"
 
 cd "$BUILD_DIR"
@@ -31,6 +32,9 @@ for REQUIRED_PATH in \
   ccf-google-ads-site-connector/ccf-google-ads-site-connector.php \
   ccf-google-ads-site-connector/includes/class-harika-authors.php \
   ccf-google-ads-site-connector/includes/class-harika-pairing.php \
+  ccf-google-ads-site-connector/includes/class-harika-admin-assistant.php \
+  ccf-google-ads-site-connector/assets/harika-admin-assistant.js \
+  ccf-google-ads-site-connector/assets/harika-admin-assistant.css \
   ccf-google-ads-site-connector/assets/harika-pairing.js \
   ccf-google-ads-site-connector/assets/harika-tracking.js
 do

@@ -1,0 +1,192 @@
+.harika-assistant-launch {
+  margin-left: 8px !important;
+  vertical-align: middle !important;
+}
+
+.harika-assistant-panel {
+  position: fixed;
+  z-index: 9990;
+  top: 32px;
+  right: 0;
+  bottom: 0;
+  width: 440px;
+  max-width: 100vw;
+  box-sizing: border-box;
+  background: #fff;
+  border-left: 1px solid #c3c4c7;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, .08);
+  color: #1d2327;
+  font-size: 13px;
+}
+
+.harika-assistant-panel[hidden],
+.harika-assistant-panel [hidden] {
+  display: none !important;
+}
+
+.harika-assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #dcdcde;
+}
+
+.harika-assistant-header h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.harika-assistant-eyebrow {
+  margin: 0;
+  color: #646970;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.harika-assistant-body {
+  height: calc(100% - 93px);
+  padding: 20px 24px 32px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+.harika-assistant-body p {
+  line-height: 1.55;
+}
+
+.harika-assistant-website {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+.harika-assistant-body [role="status"],
+.harika-assistant-body [role="alert"] {
+  padding: 12px 14px;
+  border-left: 3px solid #2271b1;
+  background: #f0f6fc;
+}
+
+.harika-assistant-body .is-error {
+  border-left-color: #b32d2e;
+  background: #fcf0f1;
+}
+
+.harika-assistant-body label {
+  display: block;
+  margin: 18px 0 7px;
+  font-weight: 600;
+}
+
+.harika-assistant-body textarea,
+.harika-assistant-body select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.harika-assistant-body textarea {
+  resize: vertical;
+  min-height: 112px;
+}
+
+.harika-assistant-body :focus-visible {
+  outline: 2px solid #2271b1;
+  outline-offset: 3px;
+}
+
+.harika-assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.harika-assistant-history {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.harika-assistant-message {
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: #f6f7f7;
+}
+
+.harika-assistant-message p {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.harika-assistant-proposal {
+  padding: 18px;
+  margin: 22px 0;
+  border: 1px solid #c3c4c7;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.harika-assistant-proposal h3 {
+  margin: 12px 0;
+  font-size: 19px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.harika-assistant-excerpt {
+  color: #50575e;
+}
+
+.harika-assistant-content {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.harika-assistant-draft-status {
+  font-weight: 600;
+}
+
+.harika-assistant-secondary {
+  padding-top: 20px;
+  margin-top: 24px;
+  border-top: 1px solid #dcdcde;
+}
+
+@media (min-width: 1200px) {
+  body.harika-assistant-open #wpcontent {
+    margin-right: 440px;
+  }
+}
+
+@media (max-width: 782px) {
+  .harika-assistant-panel {
+    top: 46px;
+    width: 100%;
+  }
+
+  .harika-assistant-header,
+  .harika-assistant-body {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .harika-assistant-launch {
+    margin-top: 8px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harika-assistant-panel {
+    scroll-behavior: auto;
+  }
+}

@@ -4,6 +4,14 @@ All notable changes to the Harika Connector are documented here.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-17
+
+- Add **Mit Harika arbeiten** on the WordPress post list: a native sidebar for a personal Harika session, explicit AI connection/model selection, article proposals and revisions.
+- Create a confirmed proposal as one WordPress draft owned by the logged-in user, with current capabilities, durable operation recovery and a verified editor link.
+- Confirm the stored draft through Harika's signed readback and existing encrypted website history; distinguish saved drafts from pending central confirmation.
+- Keep grants encrypted on the WordPress server, bind them to the concrete login and active website connection, and preserve the existing updater identity and package aliases.
+- Requires the matching Harika 0.24.0 assistant backend. Code delivery is not a customer-site installation or live acceptance (Harika #919).
+
 ## 1.5.0 - 2026-12-17
 
 - Add signed read-only `GET /ccf-sites/v1/woocommerce/coupons/summary`: coupon counts by post status and published-coupon expiry presence (with expiry, expired, expiring later, without expiry). No coupon codes, amounts, usage or revenue (Harika #124 W5-b).
