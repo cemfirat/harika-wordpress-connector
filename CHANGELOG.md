@@ -4,6 +4,12 @@ All notable changes to the Harika Connector are documented here.
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-17
+
+- Add signed read-only `GET /ccf-sites/v1/woocommerce/coupons/summary`: coupon counts by post status and published-coupon expiry presence (with expiry, expired, expiring later, without expiry). No coupon codes, amounts, usage or revenue (Harika #124 W5-b).
+- Add signed read-only `GET /ccf-sites/v1/woocommerce/reviews/summary`: approved and pending review counts and the average rating per product ID from real `comment_type=review` metadata, plus shop totals. No review text, reviewer identity or revenue (Harika #124 W5-b).
+- Both routes fail closed with `ccf_woocommerce_inactive` (HTTP 409) when WooCommerce or its source is missing.
+
 ## 1.4.2 - 2026-12-16
 
 - Include the public term archive `permalink` from `get_term_link` in taxonomy term snapshots (empty when WordPress cannot resolve a link).

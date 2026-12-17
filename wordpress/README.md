@@ -75,6 +75,8 @@ It also exposes an authenticated control surface:
 - `GET /wp-json/ccf-sites/v1/connection` (HMAC-authenticated; read-only reverse handshake to the Harika control service; requires matching host registry and a current control service)
 - `GET /wp-json/ccf-sites/v1/inventory`
 - `GET /wp-json/ccf-sites/v1/content/{id}`
+- `GET /wp-json/ccf-sites/v1/woocommerce/coupons/summary` (WooCommerce only; counts by status and expiry presence, no codes or revenue)
+- `GET /wp-json/ccf-sites/v1/woocommerce/reviews/summary?page=&per_page=` (WooCommerce only; approved/pending counts and average rating per product ID, no review text or reviewer data)
 - `POST /wp-json/ccf-sites/v1/changes/preview`
 - `POST /wp-json/ccf-sites/v1/changes/apply`
 - `POST /wp-json/ccf-sites/v1/changes/rollback`
