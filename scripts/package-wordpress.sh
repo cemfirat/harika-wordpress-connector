@@ -20,7 +20,7 @@ cp "$ROOT_DIR/wordpress/harika-wordpress-connector.php" "$PLUGIN_DIR/ccf-google-
 cp "$ROOT_DIR/wordpress/harika-connector-runtime.inc" "$PLUGIN_DIR/"
 cp "$ROOT_DIR/wordpress/readme.txt" "$PLUGIN_DIR/"
 cp "$ROOT_DIR/wordpress/README.md" "$PLUGIN_DIR/README.md"
-cp "$ROOT_DIR/wordpress/assets/harika-tracking.js" "$ROOT_DIR/wordpress/assets/harika-pairing.js" "$PLUGIN_DIR/assets/"
+cp "$ROOT_DIR/wordpress/assets/harika-tracking.js" "$ROOT_DIR/wordpress/assets/harika-pairing.js" "$ROOT_DIR/wordpress/assets/harika-icon.svg" "$PLUGIN_DIR/assets/"
 cp "$ROOT_DIR/wordpress/assets/harika-admin-assistant.js" "$ROOT_DIR/wordpress/assets/harika-admin-assistant.css" "$PLUGIN_DIR/assets/"
 cp "$ROOT_DIR/wordpress/includes/"*.php "$PLUGIN_DIR/includes/"
 
@@ -36,6 +36,7 @@ for REQUIRED_PATH in \
   ccf-google-ads-site-connector/assets/harika-admin-assistant.js \
   ccf-google-ads-site-connector/assets/harika-admin-assistant.css \
   ccf-google-ads-site-connector/assets/harika-pairing.js \
+  ccf-google-ads-site-connector/assets/harika-icon.svg \
   ccf-google-ads-site-connector/assets/harika-tracking.js
 do
   if ! unzip -Z1 "$ZIP_PATH" | grep -Fxq "$REQUIRED_PATH"; then

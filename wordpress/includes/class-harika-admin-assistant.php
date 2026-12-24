@@ -740,7 +740,7 @@ final class Harika_Admin_Assistant {
             <button type="button" class="button harika-assistant-launch" data-harika-open aria-expanded="false" aria-controls="harika-assistant-panel">Mit Harika arbeiten</button>
             <section id="harika-assistant-panel" class="harika-assistant-panel" aria-labelledby="harika-assistant-title" hidden>
                 <header class="harika-assistant-header">
-                    <div><p class="harika-assistant-eyebrow">Beiträge</p><h2 id="harika-assistant-title">Mit Harika arbeiten</h2></div>
+                    <div class="harika-assistant-brand"><img src="<?php echo esc_url(plugins_url('assets/harika-icon.svg', HARIKA_CONNECTOR_FILE)); ?>" alt="" width="32" height="32"><div><p class="harika-assistant-eyebrow">Beiträge</p><h2 id="harika-assistant-title">Mit Harika arbeiten</h2></div></div>
                     <button type="button" class="button-link" data-harika-close aria-label="Harika schließen">Schließen</button>
                 </header>
                 <div class="harika-assistant-body">

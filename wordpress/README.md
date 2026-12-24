@@ -196,3 +196,7 @@ Koordinierter Auftrag: cemfirat/harika#527. Plugin-Merge löst ein Release aus; 
 erst nach bereitem Backend/Control-Dienst mergen. Die gemeinsamen Offline-Tests
 liegen im Harika-Repository und pinnen diesen Plugin-Stand exakt. Lokale Tests,
 CI und die produktiven Nachweise für cemfirat.com und AMBRA sind getrennte Gates.
+
+### Harika-Marke
+
+Die Einstellungen und der Beitragsassistent verwenden dasselbe unveränderte lokale SVG-Signet wie die Harika-Web-App (`apps/web/public/icon.svg`, identisch mit `brand/exports/SVG/icon.svg`; SHA-256 `091b16cc3638a32f24502429ad9abe5eeaf19fb4da361fe9e593a8dc3bfaad18`). Es ist als `assets/harika-icon.svg` in der installierbaren ZIP enthalten und wird nicht von einem externen Server geladen.

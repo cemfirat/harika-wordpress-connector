@@ -397,6 +397,7 @@ ob_start();
 Harika_Admin_Assistant::render();
 $html = ob_get_clean();
 expect(str_contains($html, 'Mit Harika arbeiten') && str_contains($html, 'data-nonce="nonce-ok"'), 'Native post-list panel has user-facing action and REST nonce');
+expect(str_contains($html, 'class="harika-assistant-brand"') && str_contains($html, 'assets/harika-icon.svg" alt="" width="32" height="32"'), 'Assistant header uses the packaged Harika mark with adjacent accessible title');
 expect(!str_contains($html, 'hwp_') && !str_contains($html, 'hwa_') && !str_contains($html, 'verifier'), 'Rendered panel contains no credentials');
 
 echo 'WordPress admin assistant: ' . $assertions . " assertions passed (cookie, personal grant, proposal, draft journal, readback and UI scope).\n";
