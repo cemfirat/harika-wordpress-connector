@@ -200,3 +200,7 @@ CI und die produktiven Nachweise für cemfirat.com und AMBRA sind getrennte Gate
 ### Harika-Marke
 
 Die Einstellungen und der Beitragsassistent verwenden dasselbe unveränderte lokale SVG-Signet wie die Harika-Web-App (`apps/web/public/icon.svg`, identisch mit `brand/exports/SVG/icon.svg`; SHA-256 `091b16cc3638a32f24502429ad9abe5eeaf19fb4da361fe9e593a8dc3bfaad18`). Es ist als `assets/harika-icon.svg` in der installierbaren ZIP enthalten und wird nicht von einem externen Server geladen.
+
+### WordPress-Kompatibilität
+
+`readme.txt` enthält die ausdrücklich bestätigte WordPress-Testversion des konkreten Stable Tags; dieses Feld darf erst nach der zugehörigen gemeinsamen Abnahme fortgeschrieben werden. Der Release-Workflow übernimmt sie als versionsgebundene erste Zeile in die generierten Release Notes. Der Updater verwendet bei seiner eigenen Release-Version das paketierte Readme und bei anderen Releases nur deren passende, explizite Angabe. Fehlende Angaben bleiben unbekannt statt eine ältere Testversion für ein neueres Release zu behaupten. Für 1.6.0 wurde WordPress 7.2 in einer isolierten Installation geprüft; die genaue abschließende gemeinsame Abnahme des Release-Kandidaten bleibt vor Publikation erforderlich. Siehe auch [GitHub CLI Release-Notizen](https://cli.github.com/manual/gh_release_create).
