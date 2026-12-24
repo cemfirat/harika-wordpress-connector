@@ -8,6 +8,9 @@ function expect($condition, string $message): void {
     $assertions++;
     if (!$condition) throw new RuntimeException($message);
 }
+expect(in_array([Harika_Admin_Assistant::class, 'render'], $GLOBALS['pairing_hooks']['all_admin_notices'] ?? [], true), 'Render within the admin content before footer scripts');
+expect(!in_array([Harika_Admin_Assistant::class, 'render'], $GLOBALS['pairing_hooks']['admin_footer-edit.php'] ?? [], true), 'Do not render after the assistant script has already executed');
+
 function code($result): string { return is_wp_error($result) ? $result->get_error_code() : ''; }
 class Assistant_Request extends Pairing_Request {
     private $body;

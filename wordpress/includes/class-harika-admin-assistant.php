@@ -24,7 +24,9 @@ final class Harika_Admin_Assistant {
     public static function init(): void {
         add_action('rest_api_init', [self::class, 'routes']);
         add_action('admin_enqueue_scripts', [self::class, 'enqueue']);
-        add_action('admin_footer-edit.php', [self::class, 'render']);
+        // Render inside wpbody-content before WordPress prints footer scripts.
+        // The screen guard keeps this hook exclusive to the normal posts list.
+        add_action('all_admin_notices', [self::class, 'render']);
         add_action('admin_post_harika_assistant_callback', [self::class, 'callback_action']);
         add_action('wp_logout', [self::class, 'logout'], 10, 1);
     }
