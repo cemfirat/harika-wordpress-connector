@@ -13,6 +13,7 @@ Der gleiche Connector wird auf jeder verwalteten WordPress-Website installiert. 
 - WordPress-, Theme- und Plugin-Inventar lesen
 - Seiten, Beiträge und öffentliche Post-Types lesen
 - bestehende Inhalte, Rank Math und YOOtheme über Preview/Freigabe/Verifikation/Rollback ändern
+- historische Änderungsquittung im Harika-Freigabepfad authentifiziert und rein lesend abrufen; ein fehlender Beleg erlaubt keine Wiederholung
 - die nativen Rank-Math-WordPress-Abilities dynamisch entdecken und ausführen, inklusive SEO-Score 0–100, vollständiger On-Page-Analyse, Schema, Linkreport, Redirections, Einstellungen, Audits und zukünftiger öffentlicher Rank-Math-Abilities
 - neue Inhalte draft-first als `draft`, `pending` oder `private` anlegen
 - auf der Beitragsliste mit **Mit Harika arbeiten** einen Vorschlag erstellen, überarbeiten und als eigenen WordPress-Entwurf speichern (ab 1.6.0 mit passendem Harika 0.24.0)

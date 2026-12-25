@@ -80,11 +80,24 @@ It also exposes an authenticated control surface:
 - `POST /wp-json/ccf-sites/v1/changes/preview`
 - `POST /wp-json/ccf-sites/v1/changes/apply`
 - `POST /wp-json/ccf-sites/v1/changes/rollback`
+- `GET /wp-json/ccf-sites/v1/changes/receipt?approval_id=&operation_key_hash=` (signed historical receipt lookup, SHA-256 digest of the original operation key)
 
 Control calls use a five-minute timestamp, one-time nonce and HMAC-SHA256
 signature. Mutations require an approval ID, idempotency key and the checksum
 from the latest preview. The plugin records before/after snapshots and blocks
 apply or rollback if the target changed in the meantime.
+
+The receipt lookup uses the existing signed site authority and exact approval
+and operation-key digest. It returns only the historic change ID, approval ID,
+key digest, operation, normalized target, before/after checksums and status with
+`Cache-Control: private, no-store`. It reads neither stored snapshot contents
+nor the raw key in its response, and does not apply, roll back or create a
+change table. A missing, invalid or rolled-back receipt must not be interpreted
+as an authorization to retry. In particular a process may stop after applying
+the change but before persisting its receipt. A historic applied receipt proves
+a recorded write, not the current contents of the target. Harika must separately
+validate the original binding and locally reconcile the same reservation.
+
 
 ## Consent integration
 

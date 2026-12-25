@@ -42,6 +42,8 @@ class WP_Error {
 class WP_REST_Response {
     public $data;
     public $status;
+    public $headers = [];
+    public function header($name, $value) { $this->headers[$name] = $value; }
     public function __construct($data, $status = 200) {
         $this->data = $data;
         $this->status = $status;
@@ -82,12 +84,17 @@ class Test_WPDB {
     public $options = 'wp_options';
     public $dbname = 'wordpress_test';
     private $rows = [];
+    public $last_error = "";
+    public $writes = 0;
+    public $receiptReads = 0;
     public function get_charset_collate(): string { return ''; }
     public function insert($table, $data, $formats = []) {
+        $this->writes++;
         $this->rows[$data['id']] = $data;
         return 1;
     }
     public function update($table, $data, $where, $data_formats = [], $where_formats = []) {
+        $this->writes++;
         $id = (string) ($where['id'] ?? '');
         if (!isset($this->rows[$id])) return false;
         $this->rows[$id] = array_merge($this->rows[$id], $data);
@@ -106,6 +113,16 @@ class Test_WPDB {
     public function get_row($prepared, $format = null) {
         $query = (string) ($prepared[0] ?? '');
         $value = $prepared[1] ?? null;
+        if (strpos($query, 'SHA2(idempotency_key, 256)') !== false) {
+            $this->receiptReads++;
+            if ($this->last_error !== '') return null;
+            if (strpos($query, 'before_json') !== false || strpos($query, 'after_json') !== false || strpos($query, 'SELECT *') !== false) throw new RuntimeException('Receipt SQL must not read snapshots.');
+            foreach ($this->rows as $row) {
+                // Deliberately model a case-insensitive database collation.
+                if (strcasecmp($row['approval_id'], (string) $value) === 0 && hash('sha256', $row['idempotency_key']) === ($prepared[2] ?? null)) return $row;
+            }
+            return null;
+        }
         if (strpos($query, 'idempotency_key') !== false) {
             foreach ($this->rows as $row) {
                 if (($row['idempotency_key'] ?? '') === $value) return $row;
@@ -122,7 +139,8 @@ function add_filter($tag, $callback, $priority = 10, $args = 1): void { $GLOBALS
 function remove_filter($tag, $callback, $priority = 10): void { $GLOBALS['ccf_filters'][$tag][$priority] = array_filter($GLOBALS['ccf_filters'][$tag][$priority] ?? [], fn($item) => $item !== $callback); }
 function wp_slash($value) { return is_array($value) ? array_map('wp_slash', $value) : (is_string($value) ? addslashes($value) : $value); }
 function wp_unslash($value) { return is_array($value) ? array_map('wp_unslash', $value) : (is_string($value) ? stripslashes($value) : $value); }
-function register_rest_route(...$args): void {}
+function register_rest_route(...$args): void { $GLOBALS['ccf_rest_routes'][$args[0] . $args[1]] = $args[2]; }
+function dbDelta($sql): void { $GLOBALS['ccf_schema_writes'] = ($GLOBALS['ccf_schema_writes'] ?? 0) + 1; }
 function register_activation_hook(...$args): void {}
 function is_wp_error($value): bool { return $value instanceof WP_Error; }
 function sanitize_text_field($value): string { return trim(strip_tags((string) $value)); }
@@ -374,6 +392,50 @@ if (!is_string($change_id) || strpos($change_id, 'change_') !== 0) {
     throw new RuntimeException('Apply did not return a change ID.');
 }
 
+Harika_Control::register_routes();
+$receipt_route = $GLOBALS['ccf_rest_routes']['ccf-sites/v1/changes/receipt'] ?? null;
+if (($receipt_route['methods'] ?? '') !== 'GET' || ($receipt_route['permission_callback'] ?? null) !== [Harika_Control::class, 'authorize']) throw new RuntimeException('Receipt must use signed GET.');
+$receipt_read = static function (string $approval, string $keyHash, bool $sign = true) {
+    $query = ['approval_id' => $approval, 'operation_key_hash' => $keyHash];
+    $request = new Test_Request('GET', '/ccf-sites/v1/changes/receipt', '', [], $query);
+    $timestamp = time(); $nonce = bin2hex(random_bytes(16));
+    $sig = hash_hmac('sha256', Harika_Control::signature_payload($request, $timestamp, $nonce, ''), CCF_GADS_SITE_TOKEN);
+    $signed = new Test_Request('GET', '/ccf-sites/v1/changes/receipt', '', [
+        'x-ccf-timestamp' => (string) $timestamp, 'x-ccf-nonce' => $nonce, 'x-ccf-signature' => $sign ? $sig : str_repeat('0',64),
+    ], $query);
+    $auth = Harika_Control::authorize($signed);
+    return $auth === true ? Harika_Control::receipt($signed) : $auth;
+};
+$key_hash = hash('sha256', 'schedule-apply-1');
+$post_before_receipt = $GLOBALS['ccf_post'];
+$meta_before_receipt = $GLOBALS['ccf_meta'];
+$writes_before_receipt = $GLOBALS['wpdb']->writes;
+$schema_before_receipt = $GLOBALS['ccf_schema_writes'] ?? 0;
+$reads_before_receipt = $GLOBALS['wpdb']->receiptReads;
+$unsigned_receipt = $receipt_read('approval-schedule-1', $key_hash, false);
+if (!$unsigned_receipt instanceof WP_Error || $unsigned_receipt->code !== 'ccf_control_unauthorized' || $GLOBALS['wpdb']->receiptReads !== $reads_before_receipt) throw new RuntimeException('Unsigned receipt accessed the ledger.');
+$receipt = $receipt_read('approval-schedule-1', $key_hash);
+$exact_receipt = [
+    'id' => $change_id, 'approval_id' => 'approval-schedule-1', 'operation_key_hash' => $key_hash,
+    'operation' => 'post.update', 'target' => ['post_id' => 42],
+    'before_checksum' => $schedule_plan['before_checksum'], 'after_checksum' => $schedule_plan['after_checksum'], 'status' => 'applied',
+];
+if (!$receipt instanceof WP_REST_Response || $receipt->status !== 200 || $receipt->data['data'] !== ['receipt' => $exact_receipt] ||
+    ($receipt->headers['Cache-Control'] ?? '') !== 'private, no-store') throw new RuntimeException('Minimal verified receipt did not match the recorded change.');
+foreach ([
+    ['approval-schedule-2', $key_hash, 404], ['Approval-schedule-1', $key_hash, 404],
+    ['approval-schedule-1', str_repeat('f',64), 404], ['approval-schedule-1', 'invalid', 400],
+] as [$approval, $hash, $status]) {
+    $unavailable = $receipt_read($approval, $hash);
+    if (!$unavailable instanceof WP_Error || ($unavailable->data['status'] ?? 0) !== $status) throw new RuntimeException('Mismatched receipt was not refused.');
+}
+$GLOBALS['wpdb']->last_error = 'synthetic read unavailable';
+$unavailable = $receipt_read('approval-schedule-1', $key_hash);
+$GLOBALS['wpdb']->last_error = '';
+if (!$unavailable instanceof WP_Error || ($unavailable->data['status'] ?? 0) !== 503) throw new RuntimeException('Receipt storage error was not inconclusive.');
+if ($GLOBALS['ccf_post'] !== $post_before_receipt || $GLOBALS['ccf_meta'] !== $meta_before_receipt ||
+    $GLOBALS['wpdb']->writes !== $writes_before_receipt || ($GLOBALS['ccf_schema_writes'] ?? 0) !== $schema_before_receipt) throw new RuntimeException('Receipt lookup mutated WordPress content, ledger or schema.');
+
 $rollback_request = new Test_Request(
     'POST',
     '/ccf-sites/v1/changes/rollback',
@@ -383,6 +445,9 @@ $rolled_back = Harika_Control::rollback($rollback_request);
 if (!$rolled_back instanceof WP_REST_Response || ($GLOBALS['ccf_post']['post_status'] ?? '') !== 'draft' || ($GLOBALS['ccf_post']['post_author'] ?? 0) !== 7) {
     throw new RuntimeException('Scheduled publishing rollback failed.');
 }
+
+$after_rollback = $receipt_read('approval-schedule-1', $key_hash);
+if (!$after_rollback instanceof WP_REST_Response || ($after_rollback->data['data']['receipt']['status'] ?? '') !== 'rolled-back') throw new RuntimeException('Receipt incorrectly reported the rolled back change as applied.');
 
 $drift_preview = Harika_Control::preview($schedule_request);
 $drift_plan = $drift_preview->data['data']['preview'] ?? null;

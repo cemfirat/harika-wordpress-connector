@@ -81,6 +81,7 @@ final class Harika_Control {
         register_rest_route(self::REST_NAMESPACE, '/inventory', $read + ['callback' => [self::class, 'inventory']]);
         register_rest_route(self::REST_NAMESPACE, '/content', $read + ['callback' => [self::class, 'content_list']]);
         register_rest_route(self::REST_NAMESPACE, '/content/(?P<id>\d+)', $read + ['callback' => [self::class, 'content']]);
+        register_rest_route(self::REST_NAMESPACE, '/changes/receipt', $read + ['callback' => [self::class, 'receipt']]);
         register_rest_route(self::REST_NAMESPACE, '/changes/preview', $write + ['callback' => [self::class, 'preview']]);
         register_rest_route(self::REST_NAMESPACE, '/changes/apply', $write + ['callback' => [self::class, 'apply']]);
         register_rest_route(self::REST_NAMESPACE, '/changes/rollback', $write + ['callback' => [self::class, 'rollback']]);
@@ -155,6 +156,7 @@ final class Harika_Control {
                 'wordpress.site-options.write',
                 'change.preview',
                 'change.apply',
+                'change.receipt.read',
                 'change.rollback',
             ],
             'integrations' => self::integration_status(),
@@ -327,6 +329,61 @@ final class Harika_Control {
         }
         $change = self::change_by_id($change_id);
         return self::response(['change' => self::public_change($change), 'replayed' => false], 201);
+    }
+
+    /** Historical, minimal receipt only. Absence does not prove non-delivery:
+     * apply may have modified the target before its receipt was persisted.
+     * This endpoint never activates, retries, rolls back or reads snapshots. */
+    public static function receipt($request) {
+        $query = $request->get_query_params();
+        $approval_id = $query['approval_id'] ?? null;
+        $key_hash = $query['operation_key_hash'] ?? null;
+        if (!is_string($approval_id) || !preg_match('/^[A-Za-z0-9._:-]{8,128}$/D', $approval_id) ||
+            !is_string($key_hash) || !preg_match('/^[a-f0-9]{64}$/D', $key_hash)) {
+            return new WP_Error('ccf_change_receipt_invalid', 'Exact approval and operation key digest are required.', ['status' => 400]);
+        }
+
+        global $wpdb;
+        // The existing approval_id index narrows this lookup. Do not put
+        // the original operation key or either stored snapshot in the response.
+        $row = $wpdb->get_row($wpdb->prepare(
+            'SELECT id, approval_id, idempotency_key, operation, target_json, before_checksum, after_checksum, status FROM ' . self::table_name() .
+            ' WHERE approval_id = %s AND SHA2(idempotency_key, 256) = %s',
+            $approval_id, $key_hash
+        ), ARRAY_A);
+        if (!empty($wpdb->last_error)) {
+            return new WP_Error('ccf_change_receipt_unavailable', 'Change receipt could not be verified.', ['status' => 503]);
+        }
+        // SQL collations may be case-insensitive. Require the exact stored
+        // identifiers, not a collation-equivalent approval or operation.
+        if (!is_array($row) || !is_string($row['approval_id'] ?? null) || !hash_equals($approval_id, $row['approval_id']) ||
+            !is_string($row['idempotency_key'] ?? null) || !hash_equals($key_hash, hash('sha256', $row['idempotency_key']))) {
+            return new WP_Error('ccf_change_receipt_unavailable', 'Change receipt could not be verified.', ['status' => 404]);
+        }
+        $operation = $row['operation'] ?? null;
+        $target = json_decode((string) ($row['target_json'] ?? ''), true);
+        $valid_target = $operation === 'site.option.update'
+            ? is_array($target) && array_keys($target) === ['option'] && in_array($target['option'], self::SITE_OPTION_KEYS, true)
+            : is_array($target) && array_keys($target) === ['post_id'] && is_int($target['post_id']) && $target['post_id'] > 0;
+        if (!in_array($operation, ['post.update', 'seo.update', 'yootheme.builder.update', 'site.option.update'], true) ||
+            !$valid_target || !is_string($row['id'] ?? null) || !preg_match('/^change_[A-Za-z0-9-]{8,64}$/D', $row['id']) ||
+            !is_string($row['before_checksum'] ?? null) || !preg_match('/^sha256:[a-f0-9]{64}$/D', $row['before_checksum']) ||
+            !is_string($row['after_checksum'] ?? null) || !preg_match('/^sha256:[a-f0-9]{64}$/D', $row['after_checksum']) ||
+            !in_array($row['status'] ?? null, ['applied', 'rolled-back'], true)) {
+            return new WP_Error('ccf_change_receipt_unavailable', 'Change receipt could not be verified.', ['status' => 409]);
+        }
+        $response = self::response(['receipt' => [
+            'id' => $row['id'],
+            'approval_id' => $approval_id,
+            'operation_key_hash' => $key_hash,
+            'operation' => $operation,
+            'target' => $target,
+            'before_checksum' => $row['before_checksum'],
+            'after_checksum' => $row['after_checksum'],
+            'status' => $row['status'],
+        ]]);
+        $response->header('Cache-Control', 'private, no-store');
+        return $response;
     }
 
     public static function rollback($request) {
