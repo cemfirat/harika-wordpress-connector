@@ -87,6 +87,17 @@ signature. Mutations require an approval ID, idempotency key and the checksum
 from the latest preview. The plugin records before/after snapshots and blocks
 apply or rollback if the target changed in the meantime.
 
+The direct apply response contains the same SHA-256 operation-key digest from
+the stored change row, never the raw operation key. Both a newly applied
+change and an idempotency replay return the original minimal change proof.
+Harika compares the actual site, operation, normalized target, before/after
+checksums, approval and key digest; during compatible upgrade it can still
+accept a complete fresh non-replayed response from an older connector that
+did not return the digest. A legacy replay without actual key provenance
+remains inconclusive. The read-only historical receipt always requires the
+exact digest.
+
+
 The receipt lookup uses the existing signed site authority and exact approval
 and operation-key digest. It returns only the historic change ID, approval ID,
 key digest, operation, normalized target, before/after checksums and status with

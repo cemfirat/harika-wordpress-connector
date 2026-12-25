@@ -830,6 +830,7 @@ final class Harika_Control {
         return [
             'id' => (string) $row['id'],
             'approval_id' => (string) $row['approval_id'],
+            'operation_key_hash' => hash('sha256', (string) $row['idempotency_key']),
             'operation' => (string) $row['operation'],
             'target' => json_decode((string) $row['target_json'], true),
             'before_checksum' => (string) $row['before_checksum'],

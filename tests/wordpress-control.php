@@ -407,6 +407,18 @@ $receipt_read = static function (string $approval, string $keyHash, bool $sign =
     return $auth === true ? Harika_Control::receipt($signed) : $auth;
 };
 $key_hash = hash('sha256', 'schedule-apply-1');
+$direct_change = $applied->data['data']['change'];
+if (($direct_change['operation_key_hash'] ?? '') !== $key_hash ||
+    array_key_exists('idempotency_key', $direct_change) ||
+    ($applied->data['data']['replayed'] ?? null) !== false) {
+    throw new RuntimeException('Direct apply did not return exact minimal key provenance.');
+}
+$replay = Harika_Control::apply($apply_request);
+if (!$replay instanceof WP_REST_Response || ($replay->data['data']['replayed'] ?? null) !== true ||
+    ($replay->data['data']['change'] ?? null) !== $direct_change) {
+    throw new RuntimeException('Repeated apply did not return the original direct receipt.');
+}
+
 $post_before_receipt = $GLOBALS['ccf_post'];
 $meta_before_receipt = $GLOBALS['ccf_meta'];
 $writes_before_receipt = $GLOBALS['wpdb']->writes;

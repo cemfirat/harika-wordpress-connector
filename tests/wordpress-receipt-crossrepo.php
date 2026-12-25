@@ -36,6 +36,7 @@ if ($GLOBALS['wpdb']->writes !== $writes || ($GLOBALS['ccf_schema_writes'] ?? 0)
 $result = [
     'status' => $response instanceof WP_REST_Response ? $response->status : (int) ($response->data['status'] ?? 503),
     'body' => $response instanceof WP_REST_Response ? $response->data : ['code' => $response->code ?? 'fixture_error'],
+    'applyBody' => $applied->data,
     'checksums' => ['beforeChecksum' => $plan['before_checksum'], 'afterChecksum' => $plan['after_checksum']],
 ];
 echo 'HARIKA_RECEIPT_CROSS_REPO_JSON:' . json_encode($result, JSON_THROW_ON_ERROR) . "\n";
