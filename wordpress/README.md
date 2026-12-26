@@ -80,11 +80,35 @@ It also exposes an authenticated control surface:
 - `POST /wp-json/ccf-sites/v1/changes/preview`
 - `POST /wp-json/ccf-sites/v1/changes/apply`
 - `POST /wp-json/ccf-sites/v1/changes/rollback`
+- `GET /wp-json/ccf-sites/v1/changes/receipt?approval_id=&operation_key_hash=` (signed historical receipt lookup, SHA-256 digest of the original operation key)
 
 Control calls use a five-minute timestamp, one-time nonce and HMAC-SHA256
 signature. Mutations require an approval ID, idempotency key and the checksum
 from the latest preview. The plugin records before/after snapshots and blocks
 apply or rollback if the target changed in the meantime.
+
+The direct apply response contains the same SHA-256 operation-key digest from
+the stored change row, never the raw operation key. Both a newly applied
+change and an idempotency replay return the original minimal change proof.
+Harika compares the actual site, operation, normalized target, before/after
+checksums, approval and key digest; during compatible upgrade it can still
+accept a complete fresh non-replayed response from an older connector that
+did not return the digest. A legacy replay without actual key provenance
+remains inconclusive. The read-only historical receipt always requires the
+exact digest.
+
+
+The receipt lookup uses the existing signed site authority and exact approval
+and operation-key digest. It returns only the historic change ID, approval ID,
+key digest, operation, normalized target, before/after checksums and status with
+`Cache-Control: private, no-store`. It reads neither stored snapshot contents
+nor the raw key in its response, and does not apply, roll back or create a
+change table. A missing, invalid or rolled-back receipt must not be interpreted
+as an authorization to retry. In particular a process may stop after applying
+the change but before persisting its receipt. A historic applied receipt proves
+a recorded write, not the current contents of the target. Harika must separately
+validate the original binding and locally reconcile the same reservation.
+
 
 ## Consent integration
 
@@ -196,3 +220,11 @@ Koordinierter Auftrag: cemfirat/harika#527. Plugin-Merge löst ein Release aus; 
 erst nach bereitem Backend/Control-Dienst mergen. Die gemeinsamen Offline-Tests
 liegen im Harika-Repository und pinnen diesen Plugin-Stand exakt. Lokale Tests,
 CI und die produktiven Nachweise für cemfirat.com und AMBRA sind getrennte Gates.
+
+### Harika-Marke
+
+Die Einstellungen und der Beitragsassistent verwenden dasselbe unveränderte lokale SVG-Signet wie die Harika-Web-App (`apps/web/public/icon.svg`, identisch mit `brand/exports/SVG/icon.svg`; SHA-256 `091b16cc3638a32f24502429ad9abe5eeaf19fb4da361fe9e593a8dc3bfaad18`). Es ist als `assets/harika-icon.svg` in der installierbaren ZIP enthalten und wird nicht von einem externen Server geladen.
+
+### WordPress-Kompatibilität
+
+`readme.txt` enthält die ausdrücklich bestätigte WordPress-Testversion des konkreten Stable Tags; dieses Feld darf erst nach der zugehörigen gemeinsamen Abnahme fortgeschrieben werden. Der Release-Workflow übernimmt sie als versionsgebundene erste Zeile in die generierten Release Notes. Der Updater verwendet bei seiner eigenen Release-Version das paketierte Readme und bei anderen Releases nur deren passende, explizite Angabe. Fehlende Angaben bleiben unbekannt statt eine ältere Testversion für ein neueres Release zu behaupten. Für 1.6.0 wurde WordPress 7.2 in einer isolierten Installation geprüft; die genaue abschließende gemeinsame Abnahme des Release-Kandidaten bleibt vor Publikation erforderlich. Siehe auch [GitHub CLI Release-Notizen](https://cli.github.com/manual/gh_release_create).

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harika Connector
  * Description: Secure WordPress control, content administration and conversion connector for Harika.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Cem Firat
@@ -12,7 +12,7 @@
 
 defined('ABSPATH') || exit;
 
-define('HARIKA_CONNECTOR_VERSION', '1.5.0');
+define('HARIKA_CONNECTOR_VERSION', '1.6.0');
 define('HARIKA_CONNECTOR_FILE', __FILE__);
 define('CCF_SITES_ADS_PLUGIN_VERSION', HARIKA_CONNECTOR_VERSION);
 define('CCF_SITES_ADS_PLUGIN_FILE', HARIKA_CONNECTOR_FILE);
@@ -36,6 +36,8 @@ require_once __DIR__ . '/includes/class-harika-authors.php';
 Harika_Authors::init();
 require_once __DIR__ . '/includes/class-harika-pairing.php';
 Harika_Pairing::init();
+require_once __DIR__ . '/includes/class-harika-admin-assistant.php';
+Harika_Admin_Assistant::init();
 require_once __DIR__ . '/includes/class-harika-woocommerce.php';
 Harika_WooCommerce::init();
 
@@ -44,7 +46,7 @@ final class Harika_Connector_Updater {
     private const LEGACY_REPOSITORY = 'cemfirat/ccf-sites-ads-wordpress-connector';
     private const ASSET = 'harika-wordpress-connector.zip';
     private const LEGACY_ASSET = 'ccf-sites-ads-connector.zip';
-    private const CACHE_KEY = 'harika_connector_github_release_v2';
+    private const CACHE_KEY = 'harika_connector_github_release_v3';
     private const CACHE_TTL = 5 * 60;
 
     public static function init(): void {
@@ -113,7 +115,27 @@ final class Harika_Connector_Updater {
         $package = self::package_from_assets(is_array($payload['assets'] ?? null) ? $payload['assets'] : [], $version);
         $matched = self::matching_repository($release_url, $package, $version);
         if ($matched === null) return null;
-        return ['repository'=>$matched,'version'=>$version,'url'=>$release_url,'package'=>$package,'tested'=>'7.1','notes'=>isset($payload['body'])&&is_string($payload['body'])?substr($payload['body'],0,8000):'Aktualisierung des Harika Connectors.'];
+        $notes = isset($payload['body']) && is_string($payload['body']) ? substr($payload['body'], 0, 8000) : 'Aktualisierung des Harika Connectors.';
+        return ['repository'=>$matched,'version'=>$version,'url'=>$release_url,'package'=>$package,'tested'=>self::tested_version($version, $notes),'notes'=>$notes];
+    }
+
+    /** Compatibility is release-specific. Never project an older test result onto an unknown future release. */
+    private static function tested_version(string $version, string $notes): string {
+        if ($version === HARIKA_CONNECTOR_VERSION) {
+            $readme = __DIR__ . '/readme.txt';
+            $header = is_readable($readme) ? file_get_contents($readme, false, null, 0, 2048) : false;
+            if (is_string($header) && preg_match_all('/^Stable tag:[ \t]*([^\r\n]+)\r?$/m', $header, $stable) === 1 &&
+                trim($stable[1][0]) === $version && preg_match_all('/^Tested up to:[ \t]*(\d+\.\d+(?:\.\d+)?)[ \t]*\r?$/m', $header, $tested) === 1) {
+                return $tested[1][0];
+            }
+        }
+        $prefix = 'WordPress tested up to (' . $version . '): ';
+        $firstLine = explode("\n", $notes, 2)[0];
+        if (strpos($firstLine, $prefix) === 0) {
+            $tested = trim(substr($firstLine, strlen($prefix)));
+            if (preg_match('/^\d+\.\d+(?:\.\d+)?$/D', $tested)) return $tested;
+        }
+        return ''; // Not verified for this release.
     }
 
     private static function version_from_tag(string $tag): ?string {

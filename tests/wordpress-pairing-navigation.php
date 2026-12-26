@@ -41,4 +41,19 @@ expect(admin_request(null, true) === 'render', 'Bulk activation does not redirec
 $GLOBALS['pairing_network'] = true;
 set_transient('harika_pairing_redirect_7', 1, 60);
 expect(admin_request(null) === 'render', 'Network admin does not redirect to site settings');
+// Render the real settings screen with the disconnected managed fixture.
+function plugins_url($path, $file): string { return 'https://customer.example/wp-content/plugins/connector/' . $path; }
+function wp_enqueue_script(...$args): void {}
+function esc_url($value): string { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
+function esc_attr($value): string { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
+function esc_html($value): string { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
+function wp_create_nonce($action): string { return 'fixture-nonce'; }
+function wp_nonce_field(...$args): void {}
+function submit_button($label, ...$args): void { echo '<button>' . esc_html($label) . '</button>'; }
+$GLOBALS['pairing_network'] = false;
+$GLOBALS['pairing_options'] = ['harika_pairing_managed_v1' => true];
+ob_start();
+Harika_Pairing::render();
+$html = ob_get_clean();
+expect(str_contains($html, 'assets/harika-icon.svg" alt="" width="32" height="32"') && str_contains($html, 'Harika Connector</h1>'), 'Settings heading renders the packaged Harika mark and adjacent title');
 echo "WordPress admin navigation and access-boundary tests passed.\n";

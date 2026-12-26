@@ -303,7 +303,7 @@ final class Harika_Pairing {
         $notice = get_transient('harika_pairing_notice_' . get_current_user_id());
         if ($notice) { $view['message'] = self::error((string) $notice)->get_error_message(); delete_transient('harika_pairing_notice_' . get_current_user_id()); }
         wp_enqueue_script('harika-pairing', plugins_url('assets/harika-pairing.js', HARIKA_CONNECTOR_FILE), [], HARIKA_CONNECTOR_VERSION, true);
-        ?><div class="wrap"><h1>Harika Connector</h1>
+        ?><div class="wrap"><h1><img src="<?php echo esc_url(plugins_url('assets/harika-icon.svg', HARIKA_CONNECTOR_FILE)); ?>" alt="" width="32" height="32" style="vertical-align:middle;margin-right:8px">Harika Connector</h1>
         <p>Verbinde diese WordPress-Website mit ihrer bereits eingerichteten Website in Harika. Deine vorhandene Harika-Anmeldung wird verwendet.</p>
         <div id="harika-pairing-status" data-state="<?php echo esc_attr($view['state']); ?>" data-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('harika_pairing')); ?>">
             <p role="status" data-message><?php echo esc_html($view['message']); ?></p>

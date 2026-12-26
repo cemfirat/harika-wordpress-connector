@@ -33,6 +33,14 @@ jobs:
             echo "Invalid plugin version: $VERSION" >&2
             exit 1
           fi
+          # Only publish the declared compatibility of this exact release.
+          STABLE="$(sed -n 's/^Stable tag: //p' wordpress/readme.txt)"
+          TESTED="$(sed -n 's/^Tested up to: //p' wordpress/readme.txt)"
+          if [[ "$STABLE" != "$VERSION" || ! "$TESTED" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "Release version and tested WordPress metadata must be explicit and consistent." >&2
+            exit 1
+          fi
+          echo "tested=$TESTED" >> "$GITHUB_OUTPUT"
           TAG="harika-wordpress-connector-v$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -56,4 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "$TAG" "dist/harika-wordpress-connector-v${VERSION}.zip" dist/harika-wordpress-connector.zip dist/ccf-sites-ads-connector.zip --generate-notes --verify-tag --title "Harika Connector $VERSION"
+          TESTED: ${{ steps.version.outputs.tested }}
+        run: |
+          gh release create "$TAG" "dist/harika-wordpress-connector-v${VERSION}.zip" dist/harika-wordpress-connector.zip dist/ccf-sites-ads-connector.zip --generate-notes --notes "WordPress tested up to ($VERSION): $TESTED" --verify-tag --title "Harika Connector $VERSION"
